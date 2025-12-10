@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html class="dark" lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Reproductor - Sotto il Cielo di Roma</title>
+
+<!-- Fonts -->
+<link href="https://fonts.googleapis.com/css2?family=Spline+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+
+<!-- Tailwind CSS -->
+<link href="src/output.css" rel="stylesheet"/>
+
+<style>
+.material-symbols-outlined {
+    font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+
+body { 
+    min-height: 100dvh; 
+}
+
+/* Glow */
+.shadow-neon { 
+    box-shadow: 0 0 20px rgba(0,128,255,0.6); 
+}
+
+/* --- Responsive tipo iPod --- */
+@media (max-width: 480px) {
+
+    .ipod-wrapper {
+        padding: 1rem !important;
+        border-radius: 1.5rem;
+        max-width: 360px;
+        width: 100%;
+    }
+
+    #coverImg {
+        aspect-ratio: 1;
+        border-radius: 1rem;
+        margin-bottom: 1.2rem;
+    }
+
+    h1 {
+        font-size: 1.35rem;
+    }
+
+    #trackArtist {
+        font-size: 0.9rem;
+    }
+
+    #progressContainer {
+        height: 0.9rem;
+    }
+
+    .player-controls {
+        gap: 1.8rem !important;
+    }
+
+    #btnPlay {
+        width: 65px !important;
+        height: 65px !important;
+    }
+
+    #btnPlay span {
+        font-size: 2.3rem !important;
+    }
+
+    #playlist div {
+        padding: 0.4rem !important;
+    }
+}
+</style>
+</head>
+
+<body class="bg-gray-900 dark:bg-gray-900 text-white font-sans antialiased flex items-center justify-center min-h-screen">
+
+<div class="ipod-wrapper relative w-full max-w-md bg-gray-800 dark:bg-gray-900 rounded-2xl shadow-2xl overflow-hidden p-6">
+
+    <!-- Header -->
+    <header class="flex justify-between items-center mb-6">
+        <button class="p-2 rounded-full hover:bg-white/10">
+            <span class="material-symbols-outlined text-3xl">keyboard_arrow_down</span>
+        </button>
+        <span class="uppercase text-xs text-gray-400">Reproduciendo ahora</span>
+        <button class="p-2 rounded-full hover:bg-white/10">
+            <span class="material-symbols-outlined text-3xl">more_horiz</span>
+        </button>
+    </header>
+
+    <!-- Portada -->
+    <div id="coverImg" class="w-full aspect-square bg-cover bg-center rounded-2xl mb-6 shadow-2xl" style="background-image: url('https://i.imgur.com/EFcHx6e.jpeg');"></div>
+
+    <!-- Info -->
+    <div class="flex justify-between items-start mb-4">
+        <div>
+            <h1 id="trackTitle" class="text-2xl font-bold">Sotto il Cielo di Roma</h1>
+            <p id="trackArtist" class="text-gray-400">Marco Moretti</p>
+        </div>
+        <button>
+            <span class="material-symbols-outlined text-3xl text-gray-400">favorite</span>
+        </button>
+    </div>
+
+    <!-- Barra de progreso -->
+    <div class="mb-6">
+        <div id="progressContainer" class="relative w-full h-1.5 bg-gray-600 rounded-full cursor-pointer">
+            <div id="progressBar" class="absolute top-0 left-0 h-full bg-blue-500 rounded-full">
+                <div class="absolute right-[-6px] top-1/2 -translate-y-1/2 w-3.5 h-3.5 bg-white rounded-full shadow-md"></div>
+            </div>
+        </div>
+        <div class="flex justify-between text-xs text-gray-400 mt-1">
+            <span id="currentTime">0:00</span>
+            <span id="duration">0:00</span>
+        </div>
+    </div>
+
+    <!-- Controles -->
+    <div class="player-controls flex justify-center items-center gap-8 mb-6">
+        <button id="btnPrev" class="text-white text-4xl hover:text-blue-400">
+            <span class="material-symbols-outlined">skip_previous</span>
+        </button>
+        <button id="btnPlay" class="w-20 h-20 bg-blue-500 rounded-full flex items-center justify-center shadow-neon hover:scale-105 transition-all">
+            <span class="material-symbols-outlined text-5xl">play_arrow</span>
+        </button>
+        <button id="btnNext" class="text-white text-4xl hover:text-blue-400">
+            <span class="material-symbols-outlined">skip_next</span>
+        </button>
+    </div>
+
+    <!-- Playlist -->
+    <div id="playlist" class="space-y-2 max-h-64 overflow-y-auto"></div>
+
+</div>
+
+<audio id="audio"></audio>
+
+<script>
+// Lista de canciones
+const tracks = [
+    {title: "Sotto il Cielo di Roma", artist: "Marco Moretti", cover: "https://i.imgur.com/EFcHx6e.jpeg", src: "audio/song1.mp3", duration: "3:45"},
+    {title: "Luci di Mezzanotte", artist: "Marco Moretti", cover: "https://i.imgur.com/LpPf3Ou.jpeg", src: "audio/song2.mp3", duration: "3:12"},
+    {title: "Ombre sul Tevere", artist: "Marco Moretti", cover: "https://i.imgur.com/7W7oK9O.jpeg", src: "audio/song3.mp3", duration: "4:05"},
+    {title: "Ombre sul Tevere", artist: "Marco Moretti", cover: "https://i.imgur.com/7W7oK9O.jpeg", src: "audio/song4.mp3", duration: "4:05"}
+    
+];
+
+let current = 0;
+let isPlaying = false;
+
+const audio = document.querySelector("#audio");
+const coverImg = document.querySelector("#coverImg");
+const trackTitle = document.querySelector("#trackTitle");
+const trackArtist = document.querySelector("#trackArtist");
+const currentTimeEl = document.querySelector("#currentTime");
+const durationEl = document.querySelector("#duration");
+const progressBar = document.querySelector("#progressBar");
+const progressContainer = document.querySelector("#progressContainer");
+const btnPlay = document.querySelector("#btnPlay");
+const btnNext = document.querySelector("#btnNext");
+const btnPrev = document.querySelector("#btnPrev");
+const playlistEl = document.querySelector("#playlist");
+
+// Crear playlist
+tracks.forEach((t, i)=>{
+    const item = document.createElement("div");
+    item.className="flex justify-between p-2 rounded hover:bg-gray-700 cursor-pointer";
+    item.innerHTML=`<div><p class="font-semibold ${i===0?'text-blue-400':''}">${t.title}</p><p class="text-gray-400 text-sm">${t.artist}</p></div><span class="text-xs text-gray-400">${t.duration}</span>`;
+    item.onclick = ()=> loadTrack(i,true);
+    playlistEl.appendChild(item);
+});
+
+// Funciones principales
+function loadTrack(i, autoplay=false){
+    current = i;
+    const t = tracks[i];
+    audio.src = t.src;
+    trackTitle.textContent = t.title;
+    trackArtist.textContent = t.artist;
+    coverImg.style.backgroundImage = `url('${t.cover}')`;
+
+    document.querySelectorAll("#playlist div").forEach((el,j)=>{
+        el.classList.toggle("text-blue-400", j===i)
+    });
+
+    if(autoplay) playTrack();
+}
+
+function playTrack(){ 
+    audio.play(); 
+    isPlaying=true; 
+    btnPlay.innerHTML=`<span class="material-symbols-outlined text-5xl">pause</span>`;
+}
+
+function pauseTrack(){ 
+    audio.pause(); 
+    isPlaying=false; 
+    btnPlay.innerHTML=`<span class="material-symbols-outlined text-5xl">play_arrow</span>`;
+}
+
+btnPlay.onclick = ()=> isPlaying?pauseTrack():playTrack();
+btnNext.onclick = ()=> loadTrack((current+1)%tracks.length,true);
+btnPrev.onclick = ()=> loadTrack((current-1+tracks.length)%tracks.length,true);
+
+// Barra de progreso
+audio.addEventListener("timeupdate",()=>{
+    const prog=(audio.currentTime/audio.duration)*100;
+    progressBar.style.width=prog+"%";
+    currentTimeEl.textContent=formatTime(audio.currentTime);
+    durationEl.textContent=formatTime(audio.duration);
+});
+
+progressContainer.onclick = (e)=>{
+    const width=progressContainer.clientWidth;
+    audio.currentTime=(e.offsetX/width)*audio.duration;
+};
+
+function formatTime(t){ 
+    if(isNaN(t)) return "0:00"; 
+    const m=Math.floor(t/60); 
+    const s=Math.floor(t%60).toString().padStart(2,"0"); 
+    return `${m}:${s}`;
+}
+
+loadTrack(0,false);
+</script>
+
+</body>
+</html>
