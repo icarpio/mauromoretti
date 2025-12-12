@@ -139,11 +139,9 @@ body {
 <script>
 // Lista de canciones
 const tracks = [
-    {title: "Sotto il Cielo di Roma", artist: "Marco Moretti", cover: "https://i.imgur.com/EFcHx6e.jpeg", src: "audio/song1.mp3", duration: "3:45"},
-    {title: "Luci di Mezzanotte", artist: "Marco Moretti", cover: "https://i.imgur.com/LpPf3Ou.jpeg", src: "audio/song2.mp3", duration: "3:12"},
-    {title: "Ombre sul Tevere", artist: "Marco Moretti", cover: "https://i.imgur.com/7W7oK9O.jpeg", src: "audio/song3.mp3", duration: "4:05"},
-    {title: "Ombre sul Tevere", artist: "Marco Moretti", cover: "https://i.imgur.com/7W7oK9O.jpeg", src: "audio/song4.mp3", duration: "4:05"}
-    
+    {title: "Perché il cielo è blu?", artist: "Marco Moretti", cover: "images/song1.jpeg", src: "audio/song1.mp3", duration: "3:04"},
+    {title: "Sotto la luna", artist: "Marco Moretti", cover: "images/song2.jpeg", src: "audio/song2.mp3", duration: "2:39"},
+    {title: "Sol de medianoche", artist: "Marco Moretti", cover: "images/song3.jpeg", src: "audio/song3.mp3", duration: "3:24"},
 ];
 
 let current = 0;
@@ -163,11 +161,19 @@ const btnPrev = document.querySelector("#btnPrev");
 const playlistEl = document.querySelector("#playlist");
 
 // Crear playlist
-tracks.forEach((t, i)=>{
+tracks.forEach((t, i) => {
     const item = document.createElement("div");
     item.className="flex justify-between p-2 rounded hover:bg-gray-700 cursor-pointer";
-    item.innerHTML=`<div><p class="font-semibold ${i===0?'text-blue-400':''}">${t.title}</p><p class="text-gray-400 text-sm">${t.artist}</p></div><span class="text-xs text-gray-400">${t.duration}</span>`;
-    item.onclick = ()=> loadTrack(i,true);
+
+    item.innerHTML = `
+        <div>
+            <p class="track-title font-semibold">${t.title}</p>
+            <p class="text-gray-400 text-sm">${t.artist}</p>
+        </div>
+        <span class="text-xs text-gray-400">${t.duration}</span>
+    `;
+
+    item.onclick = () => loadTrack(i, true);
     playlistEl.appendChild(item);
 });
 
@@ -175,55 +181,58 @@ tracks.forEach((t, i)=>{
 function loadTrack(i, autoplay=false){
     current = i;
     const t = tracks[i];
+
     audio.src = t.src;
     trackTitle.textContent = t.title;
     trackArtist.textContent = t.artist;
     coverImg.style.backgroundImage = `url('${t.cover}')`;
 
-    document.querySelectorAll("#playlist div").forEach((el,j)=>{
-        el.classList.toggle("text-blue-400", j===i)
+    // Resaltar canción activa
+    document.querySelectorAll("#playlist .track-title").forEach((el, j) => {
+        if (j === i) el.classList.add("text-blue-400");
+        else el.classList.remove("text-blue-400");
     });
 
-    if(autoplay) playTrack();
+    if (autoplay) playTrack();
 }
 
 function playTrack(){ 
     audio.play(); 
-    isPlaying=true; 
-    btnPlay.innerHTML=`<span class="material-symbols-outlined text-5xl">pause</span>`;
+    isPlaying = true; 
+    btnPlay.innerHTML = `<span class="material-symbols-outlined text-5xl">pause</span>`;
 }
 
 function pauseTrack(){ 
     audio.pause(); 
-    isPlaying=false; 
-    btnPlay.innerHTML=`<span class="material-symbols-outlined text-5xl">play_arrow</span>`;
+    isPlaying = false; 
+    btnPlay.innerHTML = `<span class="material-symbols-outlined text-5xl">play_arrow</span>`;
 }
 
-btnPlay.onclick = ()=> isPlaying?pauseTrack():playTrack();
-btnNext.onclick = ()=> loadTrack((current+1)%tracks.length,true);
-btnPrev.onclick = ()=> loadTrack((current-1+tracks.length)%tracks.length,true);
+btnPlay.onclick = () => isPlaying ? pauseTrack() : playTrack();
+btnNext.onclick = () => loadTrack((current+1)%tracks.length, true);
+btnPrev.onclick = () => loadTrack((current-1+tracks.length)%tracks.length, true);
 
 // Barra de progreso
-audio.addEventListener("timeupdate",()=>{
-    const prog=(audio.currentTime/audio.duration)*100;
-    progressBar.style.width=prog+"%";
-    currentTimeEl.textContent=formatTime(audio.currentTime);
-    durationEl.textContent=formatTime(audio.duration);
+audio.addEventListener("timeupdate", () => {
+    const prog = (audio.currentTime / audio.duration) * 100;
+    progressBar.style.width = prog + "%";
+    currentTimeEl.textContent = formatTime(audio.currentTime);
+    durationEl.textContent = formatTime(audio.duration);
 });
 
-progressContainer.onclick = (e)=>{
-    const width=progressContainer.clientWidth;
-    audio.currentTime=(e.offsetX/width)*audio.duration;
+progressContainer.onclick = (e) => {
+    const width = progressContainer.clientWidth;
+    audio.currentTime = (e.offsetX / width) * audio.duration;
 };
 
 function formatTime(t){ 
     if(isNaN(t)) return "0:00"; 
-    const m=Math.floor(t/60); 
-    const s=Math.floor(t%60).toString().padStart(2,"0"); 
+    const m = Math.floor(t/60); 
+    const s = Math.floor(t%60).toString().padStart(2,"0"); 
     return `${m}:${s}`;
 }
 
-loadTrack(0,false);
+loadTrack(0, false);
 </script>
 
 </body>
